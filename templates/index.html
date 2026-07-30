@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Language Translator - Python Powered</title>
+    <meta name="description" content="Instant multi-language translation web app powered by Python, Google Translate API, text-to-speech, and voice input.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-background">
+        <div class="glow-sphere sphere-1"></div>
+        <div class="glow-sphere sphere-2"></div>
+        <div class="glow-sphere sphere-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-group">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-language"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>LinguaPulse <span class="badge-py">Python 3.14</span></h1>
+                    <p class="subtitle">Universal Instant AI Language Translator</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="themeToggle" class="icon-btn" title="Toggle Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <button id="historyToggle" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-clock-rotate-left"></i> History (<span id="historyCount">0</span>)
+                </button>
+            </div>
+        </header>
+
+        <!-- Quick Language Chips -->
+        <section class="quick-chips-container">
+            <span class="chips-label"><i class="fa-solid fa-fire"></i> Popular:</span>
+            <div class="chips-wrapper" id="popularChips">
+                <button class="chip-btn" data-lang="en">🇺🇸 English</button>
+                <button class="chip-btn" data-lang="es">🇪🇸 Spanish</button>
+                <button class="chip-btn" data-lang="fr">🇫🇷 French</button>
+                <button class="chip-btn" data-lang="de">🇩🇪 German</button>
+                <button class="chip-btn" data-lang="hi">🇮🇳 Hindi</button>
+                <button class="chip-btn" data-lang="ja">🇯🇵 Japanese</button>
+                <button class="chip-btn" data-lang="zh-cn">🇨🇳 Chinese</button>
+                <button class="chip-btn" data-lang="ar">🇸🇦 Arabic</button>
+            </div>
+        </section>
+
+        <!-- Translation Main Workspace -->
+        <main class="translation-workspace">
+            <!-- Left Card: Source Text -->
+            <div class="card translation-card source-card">
+                <div class="card-header">
+                    <div class="lang-select-box">
+                        <i class="fa-solid fa-globe lang-icon"></i>
+                        <select id="sourceLangSelect" class="lang-select">
+                            <option value="auto" selected>🌐 Auto Detect Language</option>
+                        </select>
+                    </div>
+                    <div class="header-tools">
+                        <span id="detectedLangBadge" class="detected-badge hidden">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> <span id="detectedLangName">English</span>
+                        </span>
+                        <button id="micBtn" class="tool-btn" title="Voice Input (Speech to Text)">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                        <button id="clearSourceBtn" class="tool-btn" title="Clear Text">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <textarea id="sourceText" class="trans-textarea" placeholder="Type or paste text to translate... (e.g. Hello, how are you?)" maxlength="5000"></textarea>
+                </div>
+
+                <div class="card-footer">
+                    <div class="stats-group">
+                        <span id="charCount">0 / 5000 chars</span>
+                        <span class="dot-separator">•</span>
+                        <span id="wordCount">0 words</span>
+                    </div>
+                    <div class="action-group">
+                        <button id="sourceTtsBtn" class="tool-btn-sm" title="Listen to Source Text">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Swap Button Divider -->
+            <div class="swap-divider">
+                <button id="swapLangBtn" class="swap-btn" title="Swap Source and Target Languages">
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                </button>
+            </div>
+
+            <!-- Right Card: Target Text -->
+            <div class="card translation-card target-card">
+                <div class="card-header">
+                    <div class="lang-select-box">
+                        <i class="fa-solid fa-language lang-icon"></i>
+                        <select id="targetLangSelect" class="lang-select">
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                    <div class="header-tools">
+                        <span id="engineBadge" class="engine-badge">
+                            <i class="fa-solid fa-bolt"></i> Google Translate API
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div id="targetTextPlaceholder" class="placeholder-overlay">
+                        <i class="fa-solid fa-align-left"></i>
+                        <span>Translation will appear here instantly...</span>
+                    </div>
+                    <textarea id="targetText" class="trans-textarea" readonly placeholder=""></textarea>
+                    <div id="loadingSpinner" class="loading-overlay hidden">
+                        <div class="spinner"></div>
+                        <span>Processing translation...</span>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <div class="target-info">
+                        <span id="statusMessage" class="status-msg">Ready</span>
+                    </div>
+                    <div class="action-group">
+                        <button id="targetTtsBtn" class="btn btn-outline btn-sm" title="Listen to Translation">
+                            <i class="fa-solid fa-volume-high"></i> Listen
+                        </button>
+                        <button id="copyBtn" class="btn btn-primary-sm btn-sm" title="Copy Translation">
+                            <i class="fa-solid fa-copy"></i> Copy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Main Translate Controls -->
+        <section class="controls-bar">
+            <div class="auto-translate-option">
+                <label class="switch">
+                    <input type="checkbox" id="autoTranslateToggle" checked>
+                    <span class="slider round"></span>
+                </label>
+                <span class="switch-label">Instant Auto-Translate as you type</span>
+            </div>
+            <button id="translateBtn" class="btn btn-gradient btn-lg">
+                <i class="fa-solid fa-paper-plane"></i> Translate Text
+            </button>
+        </section>
+
+        <!-- History Drawer / Section -->
+        <section id="historySection" class="history-card card hidden">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-history"></i> Recent Translation History</h3>
+                <button id="clearHistoryBtn" class="btn btn-danger-sm btn-sm">
+                    <i class="fa-solid fa-trash-can"></i> Clear History
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="historyList" class="history-list">
+                    <p class="empty-history">No translations recorded yet. Start typing to create history!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Built with <i class="fa-solid fa-heart" style="color: #ef4444;"></i> using Python Flask, Google Translate API & gTTS</p>
+        </footer>
+    </div>
+
+    <!-- Audio Player for TTS -->
+    <audio id="ttsAudio" class="hidden"></audio>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden">
+        <i id="toastIcon" class="fa-solid fa-circle-check"></i>
+        <span id="toastMsg">Action completed successfully</span>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
